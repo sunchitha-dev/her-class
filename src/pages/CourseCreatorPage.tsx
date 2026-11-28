@@ -1,0 +1,37 @@
+import { useEffect, useState } from 'react'
+import { useStore } from '../lib/store'
+import AnimatedContent from '../components/ui/AnimatedContent'
+
+type Draft = { title: string; short: string; description: string; category: string; difficulty: string; language: string; price: string; free: boolean; sections: { title: string; lessons: { title: string; duration: string }[] }[] }
+const KEY = 'herclass-course-draft'
+const empty: Draft = { title: '', short: '', description: '', category: 'Design & Creativity', difficulty: 'Beginner', language: 'English', price: '1999', free: false, sections: [{ title: 'Getting Started', lessons: [{ title: 'Welcome', duration: '5:00' }] }] }
+
+export default function CourseCreatorPage() {
+  const { toast } = useStore()
+  const [step, setStep] = useState(0)
+  const [draft, setDraft] = useState<Draft>(() => { try { return JSON.parse(localStorage.getItem(KEY) || '') } catch { return empty } })
+  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(draft)) }, [draft])
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }))
+  const addSection = () => setDraft((d) => ({ ...d, sections: [...d.sections, { title: `Section ${d.sections.length + 1}`, lessons: [{ title: 'New lesson', duration: '8:00' }] }] }))
+  const addLesson = (si: number) => setDraft((d) => ({ ...d, sections: d.sections.map((s, i) => i === si ? { ...s, lessons: [...s.lessons, { title: 'New lesson', duration: '8:00' }] } : s) }))
+  const saveDraft = () => { localStorage.setItem(KEY, JSON.stringify(draft)); toast('Draft saved.') }
+  const publish = () => { saveDraft(); toast('Submitted for review (demo).') }
+  const steps = ['Basics', 'Curriculum', 'Pricing', 'Publish']
+
+  return (
+    <main data-reveal className="container py-12 md:py-16"><AnimatedContent distance={60} duration={0.8} ease="power3.out">
+      <div className="max-w-4xl mx-auto">
+        <p className="eyebrow mb-4">Course creation studio</p>
+        <h1 className="font-display text-[clamp(2.6rem,6vw,5rem)] font-bold tracking-[-0.05em] leading-[0.9]">Create a course.</h1>
+        <div className="mt-8 flex gap-2 flex-wrap">{steps.map((s, i) => <div key={s} className={`px-4 py-2 rounded-full text-sm border ${i === step ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]' : 'border-[var(--line)] text-[var(--mute)]'}`}>{i + 1}. {s}</div>)}</div>
+        <div className="mt-8 rounded-[32px] border border-[var(--line)] bg-white/40 p-7 md:p-9 space-y-5">
+          {step === 0 && <><label className="text-sm flex flex-col gap-2"><span className="eyebrow">Course title</span><input value={draft.title} onChange={(e) => set('title', e.target.value)} className="px-4 py-3.5 rounded-xl border border-[var(--line)] bg-white/80 outline-none" /></label><label className="text-sm flex flex-col gap-2"><span className="eyebrow">Short description</span><input value={draft.short} onChange={(e) => set('short', e.target.value)} className="px-4 py-3.5 rounded-xl border border-[var(--line)] bg-white/80 outline-none" /></label><label className="text-sm flex flex-col gap-2"><span className="eyebrow">Full description</span><textarea value={draft.description} onChange={(e) => set('description', e.target.value)} className="px-4 py-3.5 rounded-xl border border-[var(--line)] bg-white/80 outline-none min-h-[120px]" /></label><div className="grid sm:grid-cols-3 gap-4"><label className="text-sm flex flex-col gap-2"><span className="eyebrow">Category</span><input value={draft.category} onChange={(e) => set('category', e.target.value)} className="px-4 py-3.5 rounded-xl border border-[var(--line)] bg-white/80 outline-none" /></label><label className="text-sm flex flex-col gap-2"><span className="eyebrow">Difficulty</span><select value={draft.difficulty} onChange={(e) => set('difficulty', e.target.value)} className="px-4 py-3.5 rounded-xl border border-[var(--line)] bg-white/80 outline-none"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label><label className="text-sm flex flex-col gap-2"><span className="eyebrow">Language</span><input value={draft.language} onChange={(e) => set('language', e.target.value)} className="px-4 py-3.5 rounded-xl border border-[var(--line)] bg-white/80 outline-none" /></label></div></>}
+          {step === 1 && <>{draft.sections.map((s, si) => <div key={si} className="rounded-[22px] border border-[var(--line)] bg-[var(--paper)]/70 p-5"><input value={s.title} onChange={(e) => setDraft((d) => ({ ...d, sections: d.sections.map((x, i) => i === si ? { ...x, title: e.target.value } : x) }))} className="w-full px-3 py-2.5 rounded-lg border border-[var(--line)] bg-white text-sm font-medium outline-none mb-3" />{s.lessons.map((l, li) => <div key={li} className="grid grid-cols-[1fr_110px] gap-2 mb-2"><input value={l.title} onChange={(e) => setDraft((d) => ({ ...d, sections: d.sections.map((x, i) => i === si ? { ...x, lessons: x.lessons.map((y, j) => j === li ? { ...y, title: e.target.value } : y) } : x) }))} className="px-3 py-2.5 rounded-lg border border-[var(--line)] bg-white text-sm outline-none" /><input value={l.duration} onChange={(e) => setDraft((d) => ({ ...d, sections: d.sections.map((x, i) => i === si ? { ...x, lessons: x.lessons.map((y, j) => j === li ? { ...y, duration: e.target.value } : y) } : x) }))} className="px-3 py-2.5 rounded-lg border border-[var(--line)] bg-white text-sm outline-none" /></div>)}<button onClick={() => addLesson(si)} className="text-sm text-[var(--accent-blue)]">+ Add lesson</button></div>)}<button onClick={addSection} className="pill text-sm w-fit">+ Add section</button></>}
+          {step === 2 && <><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.free} onChange={(e) => set('free', e.target.checked)} /> Free course</label>{!draft.free && <label className="text-sm flex flex-col gap-2"><span className="eyebrow">Price (INR)</span><input value={draft.price} onChange={(e) => set('price', e.target.value)} className="px-4 py-3.5 rounded-xl border border-[var(--line)] bg-white/80 outline-none" /></label>}<div className="text-sm text-[var(--mute)]">Payment architecture: Razorpay test mode, server-side verification before access.</div></>}
+          {step === 3 && <div className="text-sm space-y-3 text-[var(--mute)]"><p><span className="text-[var(--ink)] font-medium">Title:</span> {draft.title || 'Untitled'}</p><p><span className="text-[var(--ink)] font-medium">Category:</span> {draft.category} · {draft.difficulty}</p><p><span className="text-[var(--ink)] font-medium">Sections:</span> {draft.sections.length} · Lessons: {draft.sections.reduce((a, s) => a + s.lessons.length, 0)}</p><p><span className="text-[var(--ink)] font-medium">Price:</span> {draft.free ? 'Free' : `₹${draft.price}`}</p><p>Draft auto-saves locally. Publish submits for review (demo).</p></div>}
+          <div className="mt-6 flex flex-wrap justify-between gap-3"><button onClick={() => setStep((s) => Math.max(0, s - 1))} className="pill text-sm" disabled={step === 0}>Back</button><div className="flex gap-2"><button onClick={saveDraft} className="pill text-sm">Save draft</button>{step < steps.length - 1 ? <button onClick={() => setStep((s) => s + 1)} className="pill pill-primary text-sm">Continue</button> : <button onClick={publish} className="pill pill-primary text-sm">Submit for review</button>}</div></div>
+        </div>
+      </div>
+    </AnimatedContent></main>
+  )
+}
