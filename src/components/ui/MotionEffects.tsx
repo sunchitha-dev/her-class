@@ -43,7 +43,9 @@ export function MotionEffects() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduce) return
 
+    window.scrollTo(0, 0)
     const lenis = new Lenis({ duration: 1.1, smoothWheel: true })
+    lenis.scrollTo(0, { immediate: true })
     const onTick = (time: number) => { lenis.raf(time * 1000) }
     lenis.on('scroll', ScrollTrigger.update)
     gsap.ticker.add(onTick)
